@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# 個人用の学習メモ（公開しない）
+notes/
+
 # Editor directories and files
 .claude/
 .vscode/*
