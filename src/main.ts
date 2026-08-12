@@ -4,6 +4,7 @@ import {
   createGame,
   moveLeft,
   moveRight,
+  resetGame,
   rotateLeft,
   rotateRight,
   setSoftDrop,
@@ -16,6 +17,10 @@ canvas.width = COLS * CELL;
 canvas.height = ROWS * CELL;
 
 const ctx = canvas.getContext('2d')!;
+
+const scoreEl = document.querySelector<HTMLElement>('#score')!;
+const maxChainEl = document.querySelector<HTMLElement>('#max-chain')!;
+const restartButton = document.querySelector<HTMLButtonElement>('#restart')!;
 
 const game = createGame();
 
@@ -40,6 +45,9 @@ window.addEventListener('keydown', (e) => {
     case 'ArrowUp':
       if (!e.repeat) rotateRight(game);
       break;
+    case 'KeyR':
+      if (!e.repeat) resetGame(game);
+      break;
     default:
       return;
   }
@@ -51,6 +59,27 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'ArrowDown') setSoftDrop(game, false);
 });
 
+restartButton.addEventListener('click', () => {
+  resetGame(game);
+  // ボタンにフォーカスが残っていると、以降の Enter / Space で再スタートしてしまう
+  restartButton.blur();
+});
+
+// --- スコア表示（値が変わったときだけ DOM を書き換える）---
+let shownScore = -1;
+let shownMaxChain = -1;
+
+function updateHud(): void {
+  if (game.score !== shownScore) {
+    scoreEl.textContent = String(game.score);
+    shownScore = game.score;
+  }
+  if (game.maxChain !== shownMaxChain) {
+    maxChainEl.textContent = String(game.maxChain);
+    shownMaxChain = game.maxChain;
+  }
+}
+
 // --- ゲームループ ---
 let lastTime = performance.now();
 
@@ -61,6 +90,7 @@ function frame(now: number): void {
 
   update(game, deltaMs);
   render(ctx, game);
+  updateHud();
 
   requestAnimationFrame(frame);
 }

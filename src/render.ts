@@ -103,15 +103,27 @@ function drawChain(ctx: CanvasRenderingContext2D, chain: number): void {
 }
 
 /** ゲームオーバー時に上から重ねる暗幕と文字 */
-function drawGameOver(ctx: CanvasRenderingContext2D): void {
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+function drawGameOver(ctx: CanvasRenderingContext2D, game: Game): void {
+  const cx = (COLS * CELL) / 2;
+  const cy = (ROWS * CELL) / 2;
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
   ctx.fillRect(0, 0, COLS * CELL, ROWS * CELL);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
   ctx.fillStyle = '#e8e8ea';
   ctx.font = 'bold 24px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('GAME OVER', (COLS * CELL) / 2, (ROWS * CELL) / 2);
+  ctx.fillText('GAME OVER', cx, cy - 32);
+
+  ctx.font = 'bold 20px system-ui, sans-serif';
+  ctx.fillText(`${game.score}`, cx, cy + 4);
+
+  ctx.fillStyle = '#9a9aa5';
+  ctx.font = '13px system-ui, sans-serif';
+  ctx.fillText(`最大 ${game.maxChain} 連鎖`, cx, cy + 30);
+  ctx.fillText('R キーでリスタート', cx, cy + 54);
 }
 
 /** 画面全体を1フレーム分描き直す */
@@ -121,5 +133,5 @@ export function render(ctx: CanvasRenderingContext2D, game: Game): void {
   drawBoard(ctx, game);
   if (game.piece) drawPiece(ctx, game.piece);
   if (game.chain >= 2) drawChain(ctx, game.chain);
-  if (game.over) drawGameOver(ctx);
+  if (game.over) drawGameOver(ctx, game);
 }

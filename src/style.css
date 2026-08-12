@@ -22,6 +22,26 @@ h1 {
   margin: 0 0 16px;
 }
 
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.hud-label {
+  font-size: 0.75rem;
+  color: #9a9aa5;
+  margin-right: 6px;
+}
+
+.hud-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .hint {
   margin: 12px 0 0;
   font-size: 0.85rem;
@@ -29,7 +49,24 @@ h1 {
 }
 
 #game {
+  display: block;
   background-color: #1f1f26;
   border: 2px solid #3a3a45;
   border-radius: 4px;
+}
+
+#restart {
+  margin-top: 12px;
+  padding: 8px 20px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: #e8e8ea;
+  background-color: #2e2e38;
+  border: 1px solid #4a4a58;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#restart:hover {
+  background-color: #3a3a45;
 }

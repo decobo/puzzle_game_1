@@ -20,6 +20,15 @@ export const CLEAR_DURATION_MS = 400;
 /** 消えたあと、次の連鎖の判定に移るまでの間（ミリ秒） */
 export const SETTLE_DURATION_MS = 150;
 
+/** ブロック1個を消したときの基礎点 */
+export const SCORE_PER_BLOCK = 10;
+
+/**
+ * 連鎖ボーナス（何連鎖目か → 得点の倍率）。
+ * 添字は「連鎖数 - 1」。表を超えた連鎖は最後の値を使う。
+ */
+export const CHAIN_BONUS = [1, 2, 4, 8, 16, 32, 64, 96, 128, 160, 192, 224, 256];
+
 /** 空きマスを表す値 */
 export const EMPTY = 0;
 

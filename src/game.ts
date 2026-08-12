@@ -1,6 +1,8 @@
 import {
+  CHAIN_BONUS,
   CLEAR_DURATION_MS,
   FALL_INTERVAL_MS,
+  SCORE_PER_BLOCK,
   SETTLE_DURATION_MS,
   SOFT_DROP_INTERVAL_MS,
 } from './constants';
@@ -32,6 +34,10 @@ export type Game = {
   clearing: Point[];
   /** 今回の連鎖が何連鎖目か（連鎖が終わると 0 に戻る） */
   chain: number;
+  /** 得点 */
+  score: number;
+  /** このゲームで出した最大連鎖数 */
+  maxChain: number;
   /** ゲームオーバーになったか */
   over: boolean;
 };
@@ -47,8 +53,15 @@ export function createGame(): Game {
     softDrop: false,
     clearing: [],
     chain: 0,
+    score: 0,
+    maxChain: 0,
     over: false,
   };
+}
+
+/** 今のゲームを捨てて最初からやり直す（オブジェクトは使い回す） */
+export function resetGame(game: Game): void {
+  Object.assign(game, createGame());
 }
 
 /** そのブロックを盤面のその位置に置けるか（壁・床・他ブロックとの衝突判定） */
@@ -148,6 +161,11 @@ function spawnNext(game: Game): void {
   game.fallElapsed = 0;
 }
 
+/** 連鎖数に応じた得点の倍率（表を超えたぶんは最後の値で頭打ち） */
+function chainBonus(chain: number): number {
+  return CHAIN_BONUS[Math.min(chain, CHAIN_BONUS.length) - 1];
+}
+
 /**
  * つながっているブロックを探し、あれば消去フェーズへ。
  * なければ連鎖の終わりなので、次のブロックを出す。
@@ -162,6 +180,7 @@ function resolveChain(game: Game): void {
   }
 
   game.chain += 1;
+  game.maxChain = Math.max(game.maxChain, game.chain);
   game.clearing = groups.flat();
   game.phase = 'clearing';
   game.phaseElapsed = 0;
@@ -214,7 +233,8 @@ export function update(game: Game, deltaMs: number): void {
     case 'clearing':
       game.phaseElapsed += deltaMs;
       if (game.phaseElapsed < CLEAR_DURATION_MS) return;
-      // 点滅が終わったら実際に消して、上のブロックを落とす
+      // 点滅が終わったら得点を入れ、実際に消して、上のブロックを落とす
+      game.score += game.clearing.length * SCORE_PER_BLOCK * chainBonus(game.chain);
       clearCells(game.board, game.clearing);
       game.clearing = [];
       applyGravity(game.board);

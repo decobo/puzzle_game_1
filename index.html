@@ -9,8 +9,19 @@
   <body>
     <div id="app">
       <h1>落ちものパズル</h1>
+      <div class="hud">
+        <div class="hud-item">
+          <span class="hud-label">スコア</span>
+          <span id="score" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">最大連鎖</span>
+          <span id="max-chain" class="hud-value">0</span>
+        </div>
+      </div>
       <canvas id="game"></canvas>
       <p class="hint">← → 移動 ／ ↓ 高速落下 ／ Z 左回転 ・ X（↑）右回転</p>
+      <button id="restart" type="button">リスタート（R）</button>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
