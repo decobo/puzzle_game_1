@@ -24,12 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # リポジトリ設定の Pages を Actions 配信で有効化する
-      # （手動で Settings → Pages を触らなくて済むように enablement: true）
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
+      # Pages の有効化（Settings → Pages → Source: GitHub Actions）は
+      # リポジトリ設定側で一度だけ行う。GITHUB_TOKEN では作成できないため、
+      # ワークフローからの自動有効化（configure-pages の enablement）は使わない。
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
