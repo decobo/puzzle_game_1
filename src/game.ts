@@ -1,16 +1,37 @@
-import { FALL_INTERVAL_MS, SOFT_DROP_INTERVAL_MS } from './constants';
+import {
+  CLEAR_DURATION_MS,
+  FALL_INTERVAL_MS,
+  SETTLE_DURATION_MS,
+  SOFT_DROP_INTERVAL_MS,
+} from './constants';
 import { createBoard, isEmpty, setCell, type Board } from './board';
 import { createPiece, getPieceCells, type Piece, type Rotation } from './piece';
+import { applyGravity, clearCells, findGroups, type Point } from './chain';
+
+/**
+ * ゲームの進行状態。
+ * - control  … プレイヤーがブロックを操作している
+ * - clearing … つながったブロックが点滅して消えるのを待っている
+ * - settling … 消えたあと、次の連鎖を判定するまでの短い待ち
+ */
+export type Phase = 'control' | 'clearing' | 'settling';
 
 /** ゲーム全体の状態 */
 export type Game = {
   board: Board;
-  /** 操作中の2個組ブロック */
-  piece: Piece;
+  /** 操作中の2個組ブロック（消去・連鎖の演出中は null） */
+  piece: Piece | null;
+  phase: Phase;
   /** 前回の落下からの経過時間（ミリ秒） */
   fallElapsed: number;
+  /** 今のフェーズに入ってからの経過時間（ミリ秒） */
+  phaseElapsed: number;
   /** ↓を押しているか（高速落下中か） */
   softDrop: boolean;
+  /** いま消えかけているマス（点滅表示用） */
+  clearing: Point[];
+  /** 今回の連鎖が何連鎖目か（連鎖が終わると 0 に戻る） */
+  chain: number;
   /** ゲームオーバーになったか */
   over: boolean;
 };
@@ -20,8 +41,12 @@ export function createGame(): Game {
   return {
     board: createBoard(),
     piece: createPiece(),
+    phase: 'control',
     fallElapsed: 0,
+    phaseElapsed: 0,
     softDrop: false,
+    clearing: [],
+    chain: 0,
     over: false,
   };
 }
@@ -33,21 +58,26 @@ function canPlace(board: Board, piece: Piece): boolean {
 
 /** ブロックを dx, dy だけ動かせるなら動かす。動かせたら true */
 function tryMove(game: Game, dx: number, dy: number): boolean {
-  if (game.over) return false;
+  if (!game.piece) return false;
   const moved: Piece = { ...game.piece, x: game.piece.x + dx, y: game.piece.y + dy };
   if (!canPlace(game.board, moved)) return false;
   game.piece = moved;
   return true;
 }
 
+/** プレイヤーの操作を受け付けられる状態か */
+function canControl(game: Game): boolean {
+  return !game.over && game.phase === 'control' && game.piece !== null;
+}
+
 /** 左に1マス動かす */
 export function moveLeft(game: Game): boolean {
-  return tryMove(game, -1, 0);
+  return canControl(game) && tryMove(game, -1, 0);
 }
 
 /** 右に1マス動かす */
 export function moveRight(game: Game): boolean {
-  return tryMove(game, 1, 0);
+  return canControl(game) && tryMove(game, 1, 0);
 }
 
 /** 回転の向き。1 = 右回り（時計回り）、-1 = 左回り（反時計回り） */
@@ -58,7 +88,7 @@ export type RotateDirection = 1 | -1;
  * そのままだと壁や床にめり込む場合は、少しずらして回転させる（壁キック）。
  */
 export function rotate(game: Game, direction: RotateDirection): boolean {
-  if (game.over) return false;
+  if (!canControl(game) || !game.piece) return false;
 
   // -1 のときに負の数にならないよう 4 を足してから割った余りを取る
   const rotation = ((game.piece.rotation + direction + 4) % 4) as Rotation;
@@ -103,22 +133,54 @@ export function setSoftDrop(game: Game, on: boolean): void {
   game.softDrop = on;
 }
 
-/** 操作中のブロックを盤面に固定し、次のブロックを出す */
-function lockPiece(game: Game): void {
-  for (const cell of getPieceCells(game.piece)) {
-    setCell(game.board, cell.x, cell.y, cell.color);
-  }
-
+/** 次のブロックを出す。出現位置が埋まっていたらゲームオーバー */
+function spawnNext(game: Game): void {
   const next = createPiece();
-  // 出現位置がすでに埋まっていたらゲームオーバー
   if (!canPlace(game.board, next)) {
+    game.piece = null;
     game.over = true;
     return;
   }
 
   game.piece = next;
+  game.phase = 'control';
   game.softDrop = false;
   game.fallElapsed = 0;
+}
+
+/**
+ * つながっているブロックを探し、あれば消去フェーズへ。
+ * なければ連鎖の終わりなので、次のブロックを出す。
+ */
+function resolveChain(game: Game): void {
+  const groups = findGroups(game.board);
+
+  if (groups.length === 0) {
+    game.chain = 0;
+    spawnNext(game);
+    return;
+  }
+
+  game.chain += 1;
+  game.clearing = groups.flat();
+  game.phase = 'clearing';
+  game.phaseElapsed = 0;
+}
+
+/** 操作中のブロックを盤面に固定し、消去・連鎖の判定に移る */
+function lockPiece(game: Game): void {
+  if (!game.piece) return;
+
+  for (const cell of getPieceCells(game.piece)) {
+    setCell(game.board, cell.x, cell.y, cell.color);
+  }
+  game.piece = null;
+  game.softDrop = false;
+
+  // 横向きで着地したとき、片方だけ下に穴が空いていることがあるので、
+  // 落とし切ってから消去の判定をする
+  applyGravity(game.board);
+  resolveChain(game);
 }
 
 /** 1段落とす。落ちられなければ着地とみなして固定する */
@@ -127,16 +189,50 @@ function stepDown(game: Game): void {
   lockPiece(game);
 }
 
-/** 経過時間ぶんゲームを進める（ゲームループから毎フレーム呼ぶ） */
-export function update(game: Game, deltaMs: number): void {
-  if (game.over) return;
-
+/** 操作中フェーズの進行（時間で1段ずつ落とす） */
+function updateControl(game: Game, deltaMs: number): void {
   const interval = game.softDrop ? SOFT_DROP_INTERVAL_MS : FALL_INTERVAL_MS;
   game.fallElapsed += deltaMs;
 
   while (game.fallElapsed >= interval) {
     game.fallElapsed -= interval;
     stepDown(game);
-    if (game.over) return;
+    // 着地して別のフェーズに移ったら、そこで打ち切る
+    if (game.over || game.phase !== 'control') return;
   }
+}
+
+/** 経過時間ぶんゲームを進める（ゲームループから毎フレーム呼ぶ） */
+export function update(game: Game, deltaMs: number): void {
+  if (game.over) return;
+
+  switch (game.phase) {
+    case 'control':
+      updateControl(game, deltaMs);
+      return;
+
+    case 'clearing':
+      game.phaseElapsed += deltaMs;
+      if (game.phaseElapsed < CLEAR_DURATION_MS) return;
+      // 点滅が終わったら実際に消して、上のブロックを落とす
+      clearCells(game.board, game.clearing);
+      game.clearing = [];
+      applyGravity(game.board);
+      game.phase = 'settling';
+      game.phaseElapsed = 0;
+      return;
+
+    case 'settling':
+      game.phaseElapsed += deltaMs;
+      if (game.phaseElapsed < SETTLE_DURATION_MS) return;
+      // 落ちた結果また揃っていれば次の連鎖へ、揃っていなければ次のブロック
+      resolveChain(game);
+      return;
+  }
+}
+
+/** 消去演出の進み具合（0〜1）。点滅の描画に使う */
+export function getClearProgress(game: Game): number {
+  if (game.phase !== 'clearing') return 0;
+  return Math.min(game.phaseElapsed / CLEAR_DURATION_MS, 1);
 }

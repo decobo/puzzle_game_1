@@ -14,6 +14,12 @@ export const FALL_INTERVAL_MS = 700;
 /** ↓を押している間の落下間隔（ミリ秒） */
 export const SOFT_DROP_INTERVAL_MS = 50;
 
+/** ブロックが点滅しながら消えるまでの時間（ミリ秒） */
+export const CLEAR_DURATION_MS = 400;
+
+/** 消えたあと、次の連鎖の判定に移るまでの間（ミリ秒） */
+export const SETTLE_DURATION_MS = 150;
+
 /** 空きマスを表す値 */
 export const EMPTY = 0;
 

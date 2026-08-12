@@ -60,7 +60,7 @@ function frame(now: number): void {
   lastTime = now;
 
   update(game, deltaMs);
-  render(ctx, game.board, game.piece, game.over);
+  render(ctx, game);
 
   requestAnimationFrame(frame);
 }

@@ -1,6 +1,6 @@
 import { CELL, COLS, ROWS, EMPTY, COLOR_STYLES, type Color } from './constants';
-import type { Board } from './board';
 import { getPieceCells, type Piece } from './piece';
+import { getClearProgress, type Game } from './game';
 
 /** 盤面の背景を塗る */
 function drawBackground(ctx: CanvasRenderingContext2D): void {
@@ -24,37 +24,64 @@ function drawGrid(ctx: CanvasRenderingContext2D): void {
   ctx.stroke();
 }
 
+/** ブロック1個の描き方の調整（消える演出で使う） */
+type BlockStyle = {
+  /** 不透明度（0〜1） */
+  alpha?: number;
+  /** 大きさの倍率（1 = 等倍） */
+  scale?: number;
+};
+
 /** 色付きブロックを1個描く（丸いぷよ風） */
 export function drawBlock(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   color: Color,
+  style: BlockStyle = {},
 ): void {
-  const style = COLOR_STYLES[color];
+  const { alpha = 1, scale = 1 } = style;
+  const colors = COLOR_STYLES[color];
   const cx = x * CELL + CELL / 2;
   const cy = y * CELL + CELL / 2;
-  const r = CELL / 2 - 2;
+  const r = (CELL / 2 - 2) * scale;
+  if (r <= 0) return;
+
+  ctx.globalAlpha = alpha;
 
   // 本体
-  ctx.fillStyle = style.fill;
+  ctx.fillStyle = colors.fill;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.fill();
 
   // 左上のハイライト（立体感を出す）
-  ctx.fillStyle = style.light;
+  ctx.fillStyle = colors.light;
   ctx.beginPath();
   ctx.arc(cx - r * 0.3, cy - r * 0.3, r * 0.35, 0, Math.PI * 2);
   ctx.fill();
+
+  ctx.globalAlpha = 1;
+}
+
+/** 消えかけているブロックの見た目（点滅しながら少し縮む） */
+function clearingStyle(progress: number): BlockStyle {
+  // 進み具合に合わせて 3回ほど明滅させる
+  const blink = Math.abs(Math.cos(progress * Math.PI * 3));
+  return { alpha: 0.25 + 0.75 * blink, scale: 1 - progress * 0.3 };
 }
 
 /** 盤面に固定されているブロックを描く */
-function drawBoard(ctx: CanvasRenderingContext2D, board: Board): void {
+function drawBoard(ctx: CanvasRenderingContext2D, game: Game): void {
+  // 消えかけのマスを引きやすいように "x,y" の集合にしておく
+  const clearing = new Set(game.clearing.map((cell) => `${cell.x},${cell.y}`));
+  const style = clearingStyle(getClearProgress(game));
+
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
-      const cell = board[y][x];
-      if (cell !== EMPTY) drawBlock(ctx, x, y, cell);
+      const cell = game.board[y][x];
+      if (cell === EMPTY) continue;
+      drawBlock(ctx, x, y, cell, clearing.has(`${x},${y}`) ? style : {});
     }
   }
 }
@@ -64,6 +91,15 @@ function drawPiece(ctx: CanvasRenderingContext2D, piece: Piece): void {
   for (const cell of getPieceCells(piece)) {
     drawBlock(ctx, cell.x, cell.y, cell.color);
   }
+}
+
+/** 連鎖中に「◯連鎖！」と出す */
+function drawChain(ctx: CanvasRenderingContext2D, chain: number): void {
+  ctx.fillStyle = '#ffe28a';
+  ctx.font = 'bold 28px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`${chain} 連鎖！`, (COLS * CELL) / 2, (ROWS * CELL) / 3);
 }
 
 /** ゲームオーバー時に上から重ねる暗幕と文字 */
@@ -79,15 +115,11 @@ function drawGameOver(ctx: CanvasRenderingContext2D): void {
 }
 
 /** 画面全体を1フレーム分描き直す */
-export function render(
-  ctx: CanvasRenderingContext2D,
-  board: Board,
-  piece: Piece | null,
-  isOver = false,
-): void {
+export function render(ctx: CanvasRenderingContext2D, game: Game): void {
   drawBackground(ctx);
   drawGrid(ctx);
-  drawBoard(ctx, board);
-  if (piece && !isOver) drawPiece(ctx, piece);
-  if (isOver) drawGameOver(ctx);
+  drawBoard(ctx, game);
+  if (game.piece) drawPiece(ctx, game.piece);
+  if (game.chain >= 2) drawChain(ctx, game.chain);
+  if (game.over) drawGameOver(ctx);
 }
