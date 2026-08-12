@@ -1,0 +1,55 @@
+name: Deploy to GitHub Pages
+
+# main に push されるたびに自動でビルドして公開する。
+# 手動で流したいときは Actions タブから実行できる（workflow_dispatch）。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# GitHub Pages への公開に必要な権限
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 連続で push したとき、古いデプロイは打ち切って最新だけを反映する
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # リポジトリ設定の Pages を Actions 配信で有効化する
+      # （手動で Settings → Pages を触らなくて済むように enablement: true）
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      # package-lock.json の通りに正確に入れる（npm install より速く、確実）
+      - run: npm ci
+
+      - run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

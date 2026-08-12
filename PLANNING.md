@@ -71,10 +71,10 @@
 22. ✅ リスタート（画面のボタン ＋ R キー）
 → ゴール：最初から最後まで遊べる（MVP完成）
 
-### フェーズ5：公開 ← 次回ここから開始
-23. `npm run build`
-24. GitHub にアップ → GitHub Pages で公開（`vite.config.ts` の `base` をリポジトリ名に合わせる必要あり）
-25. URL を友達に共有
+### フェーズ5：公開 ✅ 完了（2026-08-12）
+23. ✅ `npm run build`（`vite.config.ts` で `base` を `/puzzle_game_1/` に設定。dev サーバーは `/` のまま）
+24. ✅ GitHub Actions（`.github/workflows/deploy.yml`）で main への push ごとに自動ビルド＆公開
+25. 公開URL: https://decobo.github.io/puzzle_game_1/
 
-### フェーズ6以降（拡張）
+### フェーズ6以降（拡張）← 次回ここから開始
 効果音・スマホタッチ操作・落下スピードUP・ハイスコア保存・演出 など
