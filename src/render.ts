@@ -66,14 +66,28 @@ function drawPiece(ctx: CanvasRenderingContext2D, piece: Piece): void {
   }
 }
 
+/** ゲームオーバー時に上から重ねる暗幕と文字 */
+function drawGameOver(ctx: CanvasRenderingContext2D): void {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+  ctx.fillRect(0, 0, COLS * CELL, ROWS * CELL);
+
+  ctx.fillStyle = '#e8e8ea';
+  ctx.font = 'bold 24px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('GAME OVER', (COLS * CELL) / 2, (ROWS * CELL) / 2);
+}
+
 /** 画面全体を1フレーム分描き直す */
 export function render(
   ctx: CanvasRenderingContext2D,
   board: Board,
   piece: Piece | null,
+  isOver = false,
 ): void {
   drawBackground(ctx);
   drawGrid(ctx);
   drawBoard(ctx, board);
-  if (piece) drawPiece(ctx, piece);
+  if (piece && !isOver) drawPiece(ctx, piece);
+  if (isOver) drawGameOver(ctx);
 }

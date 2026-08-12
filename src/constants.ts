@@ -8,6 +8,12 @@ export const CELL = 32;
 /** 何個つながったら消えるか（重ければ 4 に上げる） */
 export const MIN_MATCH = 3;
 
+/** 自然落下の間隔（ミリ秒）。この時間ごとに1段落ちる */
+export const FALL_INTERVAL_MS = 700;
+
+/** ↓を押している間の落下間隔（ミリ秒） */
+export const SOFT_DROP_INTERVAL_MS = 50;
+
 /** 空きマスを表す値 */
 export const EMPTY = 0;
 

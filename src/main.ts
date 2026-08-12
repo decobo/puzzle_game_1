@@ -1,7 +1,14 @@
 import './style.css';
 import { CELL, COLS, ROWS } from './constants';
-import { createBoard, setCell } from './board';
-import { createPiece } from './piece';
+import {
+  createGame,
+  moveLeft,
+  moveRight,
+  rotateLeft,
+  rotateRight,
+  setSoftDrop,
+  update,
+} from './game';
 import { render } from './render';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
@@ -10,15 +17,52 @@ canvas.height = ROWS * CELL;
 
 const ctx = canvas.getContext('2d')!;
 
-const board = createBoard();
+const game = createGame();
 
-// フェーズ1の表示確認用：底に何個か置いてみる（フェーズ2以降で削除する）
-setCell(board, 0, ROWS - 1, 1);
-setCell(board, 1, ROWS - 1, 2);
-setCell(board, 1, ROWS - 2, 2);
-setCell(board, 3, ROWS - 1, 3);
-setCell(board, 5, ROWS - 1, 4);
+// --- キーボード操作 ---
+window.addEventListener('keydown', (e) => {
+  // 文字キーは e.code で見る（大文字・小文字やキーボード配列の影響を受けないため）
+  switch (e.code) {
+    case 'ArrowLeft':
+      moveLeft(game);
+      break;
+    case 'ArrowRight':
+      moveRight(game);
+      break;
+    case 'ArrowDown':
+      setSoftDrop(game, true);
+      break;
+    // 回転は押しっぱなしの自動リピートでは効かせない（回りすぎるため）
+    case 'KeyZ':
+      if (!e.repeat) rotateLeft(game);
+      break;
+    case 'KeyX':
+    case 'ArrowUp':
+      if (!e.repeat) rotateRight(game);
+      break;
+    default:
+      return;
+  }
+  // 矢印キーでページがスクロールしないようにする
+  e.preventDefault();
+});
 
-const piece = createPiece();
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowDown') setSoftDrop(game, false);
+});
 
-render(ctx, board, piece);
+// --- ゲームループ ---
+let lastTime = performance.now();
+
+function frame(now: number): void {
+  // タブを離れて戻ったときに大量に落ちないよう、1フレームの上限を決めておく
+  const deltaMs = Math.min(now - lastTime, 100);
+  lastTime = now;
+
+  update(game, deltaMs);
+  render(ctx, game.board, game.piece, game.over);
+
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
