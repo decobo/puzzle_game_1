@@ -126,6 +126,20 @@ function drawGameOver(ctx: CanvasRenderingContext2D, game: Game): void {
   ctx.fillText('R キーでリスタート', cx, cy + 54);
 }
 
+/** NEXT 表示用の小さなキャンバス1枚ぶんのサイズ（マス数） */
+export const NEXT_COLS = 1;
+export const NEXT_ROWS = 2;
+
+/**
+ * NEXT のブロックを小さなキャンバスに描く。
+ * 出現直後の向き（子が上・軸が下）で固定して見せる。
+ */
+export function renderNext(ctx: CanvasRenderingContext2D, piece: Piece): void {
+  ctx.clearRect(0, 0, NEXT_COLS * CELL, NEXT_ROWS * CELL);
+  drawBlock(ctx, 0, 0, piece.childColor);
+  drawBlock(ctx, 0, 1, piece.axisColor);
+}
+
 /** 画面全体を1フレーム分描き直す */
 export function render(ctx: CanvasRenderingContext2D, game: Game): void {
   drawBackground(ctx);

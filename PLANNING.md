@@ -76,5 +76,12 @@
 24. ✅ GitHub Actions（`.github/workflows/deploy.yml`）で main への push ごとに自動ビルド＆公開
 25. 公開URL: https://decobo.github.io/puzzle_game_1/
 
-### フェーズ6以降（拡張）← 次回ここから開始
-効果音・スマホタッチ操作・落下スピードUP・ハイスコア保存・演出 など
+### フェーズ6：拡張（進行中）
+26. ✅ NEXT 表示（`game.next` に次のブロックを持たせ、盤面の右の小さなキャンバスに描く）
+27. ✅ 効果音（`src/sound.ts`。Web Audio API で波形から合成＝音源ファイルなし）
+    - 移動・回転・着地・消去（連鎖が進むほど高い音）・ゲームオーバーの5種類
+    - ミュート切り替え（画面のボタン ＋ M キー、`localStorage` に保存）
+    - `game.ts` はブラウザに依存させたくないので、音は鳴らさず**出来事（`GameEvent`）を溜めるだけ**にし、
+      `main.ts` が毎フレーム `takeEvents()` で取り出して `playSound()` に渡す
+
+残り（未着手）: スマホのタッチ操作 ／ 落下スピードUP ／ ハイスコア保存（localStorage） ／ 演出強化

@@ -48,15 +48,36 @@ h1 {
   color: #9a9aa5;
 }
 
-#game {
+/* 盤面と、その右の NEXT パネルを横に並べる */
+.play-area {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#game,
+#next {
   display: block;
   background-color: #1f1f26;
   border: 2px solid #3a3a45;
   border-radius: 4px;
 }
 
-#restart {
+.buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
   margin-top: 12px;
+}
+
+.buttons button {
   padding: 8px 20px;
   font: inherit;
   font-size: 0.9rem;
@@ -67,6 +88,6 @@ h1 {
   cursor: pointer;
 }
 
-#restart:hover {
+.buttons button:hover {
   background-color: #3a3a45;
 }

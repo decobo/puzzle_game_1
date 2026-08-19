@@ -18,11 +18,25 @@ import { applyGravity, clearCells, findGroups, type Point } from './chain';
  */
 export type Phase = 'control' | 'clearing' | 'settling';
 
+/**
+ * ゲーム中に起きた出来事。効果音を鳴らすために使う。
+ * ここでは「何が起きたか」を記録するだけで、音は鳴らさない。
+ * （game.ts をブラウザに依存しない＝テストしやすい状態に保つため）
+ */
+export type GameEvent =
+  | { type: 'move' }
+  | { type: 'rotate' }
+  | { type: 'land' }
+  | { type: 'clear'; chain: number }
+  | { type: 'gameover' };
+
 /** ゲーム全体の状態 */
 export type Game = {
   board: Board;
   /** 操作中の2個組ブロック（消去・連鎖の演出中は null） */
   piece: Piece | null;
+  /** 次に出てくる2個組ブロック（NEXT 表示用） */
+  next: Piece;
   phase: Phase;
   /** 前回の落下からの経過時間（ミリ秒） */
   fallElapsed: number;
@@ -40,13 +54,28 @@ export type Game = {
   maxChain: number;
   /** ゲームオーバーになったか */
   over: boolean;
+  /** まだ音を鳴らしていない出来事の置き場（毎フレーム取り出して空にする） */
+  events: GameEvent[];
 };
+
+/** 出来事を記録する（あとで main.ts が取り出して効果音を鳴らす） */
+function emit(game: Game, event: GameEvent): void {
+  game.events.push(event);
+}
+
+/** 溜まっている出来事を全部取り出して、置き場を空にする */
+export function takeEvents(game: Game): GameEvent[] {
+  const events = game.events;
+  game.events = [];
+  return events;
+}
 
 /** 新しいゲームを始める */
 export function createGame(): Game {
   return {
     board: createBoard(),
     piece: createPiece(),
+    next: createPiece(),
     phase: 'control',
     fallElapsed: 0,
     phaseElapsed: 0,
@@ -56,6 +85,7 @@ export function createGame(): Game {
     score: 0,
     maxChain: 0,
     over: false,
+    events: [],
   };
 }
 
@@ -85,12 +115,16 @@ function canControl(game: Game): boolean {
 
 /** 左に1マス動かす */
 export function moveLeft(game: Game): boolean {
-  return canControl(game) && tryMove(game, -1, 0);
+  if (!canControl(game) || !tryMove(game, -1, 0)) return false;
+  emit(game, { type: 'move' });
+  return true;
 }
 
 /** 右に1マス動かす */
 export function moveRight(game: Game): boolean {
-  return canControl(game) && tryMove(game, 1, 0);
+  if (!canControl(game) || !tryMove(game, 1, 0)) return false;
+  emit(game, { type: 'move' });
+  return true;
 }
 
 /** 回転の向き。1 = 右回り（時計回り）、-1 = 左回り（反時計回り） */
@@ -121,6 +155,7 @@ export function rotate(game: Game, direction: RotateDirection): boolean {
     };
     if (canPlace(game.board, rotated)) {
       game.piece = rotated;
+      emit(game, { type: 'rotate' });
       return true;
     }
   }
@@ -146,16 +181,18 @@ export function setSoftDrop(game: Game, on: boolean): void {
   game.softDrop = on;
 }
 
-/** 次のブロックを出す。出現位置が埋まっていたらゲームオーバー */
+/** NEXT のブロックを出し、新しい NEXT を用意する。出現位置が埋まっていたらゲームオーバー */
 function spawnNext(game: Game): void {
-  const next = createPiece();
+  const next = game.next;
   if (!canPlace(game.board, next)) {
     game.piece = null;
     game.over = true;
+    emit(game, { type: 'gameover' });
     return;
   }
 
   game.piece = next;
+  game.next = createPiece();
   game.phase = 'control';
   game.softDrop = false;
   game.fallElapsed = 0;
@@ -184,6 +221,7 @@ function resolveChain(game: Game): void {
   game.clearing = groups.flat();
   game.phase = 'clearing';
   game.phaseElapsed = 0;
+  emit(game, { type: 'clear', chain: game.chain });
 }
 
 /** 操作中のブロックを盤面に固定し、消去・連鎖の判定に移る */
@@ -195,6 +233,7 @@ function lockPiece(game: Game): void {
   }
   game.piece = null;
   game.softDrop = false;
+  emit(game, { type: 'land' });
 
   // 横向きで着地したとき、片方だけ下に穴が空いていることがあるので、
   // 落とし切ってから消去の判定をする

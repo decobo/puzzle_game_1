@@ -19,9 +19,18 @@
           <span id="max-chain" class="hud-value">0</span>
         </div>
       </div>
-      <canvas id="game"></canvas>
+      <div class="play-area">
+        <canvas id="game"></canvas>
+        <aside class="side">
+          <span class="hud-label">NEXT</span>
+          <canvas id="next"></canvas>
+        </aside>
+      </div>
       <p class="hint">← → 移動 ／ ↓ 高速落下 ／ Z 左回転 ・ X（↑）右回転</p>
-      <button id="restart" type="button">リスタート（R）</button>
+      <div class="buttons">
+        <button id="restart" type="button">リスタート（R）</button>
+        <button id="mute" type="button">音を消す（M）</button>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
